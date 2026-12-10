@@ -70,7 +70,7 @@
       const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       const j = await r.json();
       if (!r.ok) {
-        err.textContent = j.fields ? "請確認：" + j.fields.map(k => labels[k] || k).join("、") : (j.error === "turnstile" ? "驗證沒有通過，請重新勾選「我不是機器人」後再試一次。" : j.error === "payment_not_configured" ? "付款功能尚未開放，請稍後再試或到 Instagram 私訊我們。" : "發生錯誤，請稍後再試。");
+        err.textContent = j.fields ? "請確認：" + j.fields.map(k => labels[k] || k).join("、") : (j.error === "rate_limited" ? "嘗試次數太多，請 10 分鐘後再試，或到 Instagram 私訊我們。" : (j.error === "turnstile" ? "驗證沒有通過，請重新勾選「我不是機器人」後再試一次。" : j.error === "payment_not_configured" ? "付款功能尚未開放，請稍後再試或到 Instagram 私訊我們。" : "發生錯誤，請稍後再試。");
         if (window.turnstile && tsId !== null) { turnstile.reset(tsId); tsToken = null; }
         err.hidden = false; btn.disabled = false; btn.textContent = "前往信用卡付款"; return;
       }
