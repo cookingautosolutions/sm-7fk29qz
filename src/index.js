@@ -23,10 +23,15 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
   updated_at TEXT
 )`;
 
+const RATE_SCHEMA = `CREATE TABLE IF NOT EXISTS rate_events (key TEXT NOT NULL, at INTEGER NOT NULL)`;
+const RATE_INDEX = `CREATE INDEX IF NOT EXISTS rate_events_key_at ON rate_events (key, at)`;
+
 let schemaReady = false;
 async function db(env) {
   if (!schemaReady) {
     await env.DB.prepare(SCHEMA).run();
+    await env.DB.prepare(RATE_SCHEMA).run();
+    await env.DB.prepare(RATE_INDEX).run();
     schemaReady = true;
   }
   return env.DB;
@@ -47,6 +52,45 @@ function newOrderId() {
 
 function clean(v, max) {
   return String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
+}
+
+// Checkout rate limit: at most RATE_MAX attempts per visitor IP within RATE_WINDOW seconds.
+// The IP is stored only as a one-way hash and old rows are deleted after a day.
+const RATE_MAX = 5;
+const RATE_WINDOW = 600;
+async function rateLimited(env, request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rp-checkout:" + ip));
+  const key = [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const now = Math.floor(Date.now() / 1000);
+  const d = await db(env);
+  const row = await d
+    .prepare("SELECT COUNT(*) AS n FROM rate_events WHERE key = ? AND at > ?")
+    .bind(key, now - RATE_WINDOW)
+    .first();
+  if ((row?.n ?? 0) >= RATE_MAX) return true;
+  await d.batch([
+    d.prepare("INSERT INTO rate_events (key, at) VALUES (?, ?)").bind(key, now),
+    d.prepare("DELETE FROM rate_events WHERE at < ?").bind(now - 86400),
+  ]);
+  return false;
+}
+
+async function verifyTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET_KEY) return true; // not configured yet: skip
+  if (!token) return false;
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET_KEY);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const j = await r.json();
+    return j.success === true;
+  } catch (e) {
+    console.error("turnstile verify error", e.message);
+    return false;
+  }
 }
 
 async function handleCheckout(request, env) {
@@ -73,6 +117,10 @@ async function handleCheckout(request, env) {
   if (storeId && !/^\d{6}$/.test(storeId)) errors.push("storeId");
   if (!body.agree) errors.push("agree");
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
+  if (await rateLimited(env, request)) return json({ error: "rate_limited" }, 429);
+  if (!(await verifyTurnstile(env, body.turnstile, request.headers.get("CF-Connecting-IP")))) {
+    return json({ error: "turnstile" }, 403);
+  }
 
   const influencer = influencerFor(body.ref, env);
   const amount = priceFor(influencer);
@@ -217,11 +265,12 @@ export default {
         hashKeyLength32: cfg.hashKey?.length === 32,
         hashIvLength16: cfg.hashIv?.length === 16,
         database: Boolean(env.DB),
+        turnstile: Boolean(env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY),
       });
     }
     if (p === "/api/price") {
       const inf = influencerFor(url.searchParams.get("ref"), env);
-      return json({ price: priceFor(inf), listPrice: PRODUCT.price, influencer: inf?.name ?? null, test: newebpayConfig(env).test });
+      return json({ price: priceFor(inf), listPrice: PRODUCT.price, influencer: inf?.name ?? null, test: newebpayConfig(env).test, turnstileSiteKey: env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null });
     }
     if (p === "/api/checkout" && request.method === "POST") return handleCheckout(request, env);
     if (p === "/api/newebpay/notify" && request.method === "POST") return handleNotify(request, env);

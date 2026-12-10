@@ -99,3 +99,4 @@ footer .copy{margin-top:22px;padding-top:16px;border-top:1px solid #d2d2d7}
 .co button.btn{border:0;cursor:pointer;width:100%;font-size:18px;padding:15px}
 .co button.btn:disabled{opacity:.6;cursor:default}
 .co .small{color:var(--sub);font-size:13px;margin-top:12px}
+.co .ts{margin:0 0 16px;min-height:0}

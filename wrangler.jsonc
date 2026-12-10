@@ -3,6 +3,7 @@
 // Secrets (set in the dashboard, never in this file):
 //   NEWEBPAY_TEST_HASH_KEY / NEWEBPAY_TEST_HASH_IV  (test store)
 //   NEWEBPAY_HASH_KEY / NEWEBPAY_HASH_IV            (production store)
+//   TURNSTILE_SECRET_KEY                            (Turnstile on checkout)
 {
   "name": "repressurizer",
   "main": "src/index.js",
@@ -24,6 +25,8 @@
     // "test" = NewebPay test store (no real charges). Change to "production" to go live.
     "NEWEBPAY_ENV": "test",
     "NEWEBPAY_TEST_MERCHANT_ID": "MS362591308",
-    "NEWEBPAY_MERCHANT_ID": "MS3851604775"
+    "NEWEBPAY_MERCHANT_ID": "MS3851604775",
+    // Cloudflare Turnstile (checkout only). Public site key; secret is TURNSTILE_SECRET_KEY.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGo-PQ1GO9rN_tvN"
   }
 }
