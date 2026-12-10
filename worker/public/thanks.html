@@ -16,7 +16,7 @@
 </div></nav>
 
 <main class="doc co">
-  <h1 id="t">訂單查詢中…</h1>
+  <h1 id="t">訂單查詢中</h1>
   <p class="updated" id="sub"></p>
   <div class="sum" id="box" hidden>
     <div class="r"><span>訂單編號</span><span id="oid"></span></div>
@@ -42,9 +42,9 @@
       document.getElementById("store").textContent = "7-11 " + o.store_name;
       const st = { paid: "付款成功", pending: "等待付款確認", failed: "付款未完成" }[o.status] || o.status;
       document.getElementById("st").textContent = st + (o.env === "test" ? "（測試）" : "");
-      if (o.status === "paid") { T.textContent = "感謝您的訂購！"; S.textContent = "付款已完成，我們會在 10 個工作天內寄出。"; M.textContent = "取貨通知會以簡訊傳到您的手機。有任何問題，請來信 cookingtennis@gmail.com 或到 Instagram 私訊我們，並附上訂單編號。"; }
+      if (o.status === "paid") { T.textContent = "感謝您的訂購"; S.textContent = "付款已完成，我們會在 10 個工作天內寄出。"; M.textContent = "取貨通知會以簡訊傳到您的手機。有任何問題，請來信 cookingtennis@gmail.com 或到 Instagram 私訊我們，並附上訂單編號。"; }
       else if (o.status === "failed") { T.textContent = "付款未完成"; S.textContent = "這筆訂單沒有扣款。"; M.innerHTML = '您可以<a href="/checkout.html">重新結帳</a>，或到 Instagram 私訊我們。'; }
-      else { T.textContent = "正在確認付款…"; if (tries++ < 10) setTimeout(load, 3000); else M.textContent = "付款結果還在確認中，稍後重新整理此頁，或來信 cookingtennis@gmail.com 詢問。"; }
+      else { T.textContent = "正在確認付款"; if (tries++ < 10) setTimeout(load, 3000); else M.textContent = "付款結果還在確認中，稍後重新整理此頁，或來信 cookingtennis@gmail.com 詢問。"; }
     }).catch(() => { T.textContent = "查詢失敗"; M.textContent = "請稍後重新整理此頁。"; });
   }
   load();
