@@ -1,11 +1,13 @@
 // Cloudflare Worker for the COOKING Tennis rePressurizer shop (Taiwan).
-// Static pages only for now; the checkout backend and D1 binding come later.
 // The name must stay "repressurizer" to match the Worker in the Cloudflare dashboard.
 {
   "name": "repressurizer",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
   }
 }
