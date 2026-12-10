@@ -36,6 +36,7 @@
     <label>7-11 門市店號（選填）<span class="hint">6 碼數字，可在 7-11 門市查詢網站找到</span><input name="storeId" inputmode="numeric" maxlength="6" pattern="\d{6}"></label>
     <label>備註（選填）<textarea name="note" maxlength="200" rows="2"></textarea></label>
     <label class="agree"><input type="checkbox" name="agree"><span>我已閱讀並同意<a href="/returns.html" target="_blank">退換貨與運送政策</a>及<a href="/privacy.html" target="_blank">隱私權政策</a></span></label>
+    <div id="ts" class="ts"></div>
     <p id="err" class="err" hidden></p>
     <button class="btn" id="pay" type="submit">前往信用卡付款</button>
     <p class="small">按下後會前往藍新金流的安全付款頁面輸入卡號，本店不會取得您的完整信用卡資料。</p>
@@ -45,23 +46,32 @@
 (function(){
   const qs = new URLSearchParams(location.search);
   let ref = qs.get("ref");
+  let siteKey = null, tsId = null, tsToken = null;
   try { if (ref) localStorage.setItem("rp_ref", ref); else ref = localStorage.getItem("rp_ref"); } catch(e) {}
   fetch("/api/price" + (ref ? "?ref=" + encodeURIComponent(ref) : "")).then(r => r.json()).then(p => {
     document.getElementById("price").textContent = "NT$ " + p.price.toLocaleString("en-US");
     if (p.influencer) { document.getElementById("infrow").hidden = false; document.getElementById("inf").textContent = p.influencer + " 專屬 9 折（原價 NT$ " + p.listPrice.toLocaleString("en-US") + "）"; }
     if (p.test) document.getElementById("testbar").hidden = false;
+    if (p.turnstileSiteKey) {
+      siteKey = p.turnstileSiteKey;
+      window.onTsLoad = () => { tsId = turnstile.render("#ts", { sitekey: siteKey, language: "zh-tw", callback: t => { tsToken = t; }, "expired-callback": () => { tsToken = null; }, "error-callback": () => { tsToken = null; } }); };
+      const sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTsLoad&render=explicit"; sc.async = true; document.head.appendChild(sc);
+    }
   }).catch(() => {});
   const labels = { name: "收件人姓名", phone: "手機號碼（09 開頭 10 碼）", email: "Email", storeName: "7-11 門市名稱", storeId: "門市店號（6 碼數字）", agree: "同意條款" };
   document.getElementById("f").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, btn = document.getElementById("pay"), err = document.getElementById("err");
     const data = Object.fromEntries(new FormData(f)); data.agree = f.agree.checked; data.ref = ref || "";
+    delete data["cf-turnstile-response"]; data.turnstile = tsToken;
+    if (siteKey && !tsToken) { err.textContent = "請先完成下方的「我不是機器人」驗證。"; err.hidden = false; return; }
     btn.disabled = true; btn.textContent = "處理中…"; err.hidden = true;
     try {
       const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       const j = await r.json();
       if (!r.ok) {
-        err.textContent = j.fields ? "請確認：" + j.fields.map(k => labels[k] || k).join("、") : (j.error === "payment_not_configured" ? "付款功能尚未開放，請稍後再試或到 Instagram 私訊我們。" : "發生錯誤，請稍後再試。");
+        err.textContent = j.fields ? "請確認：" + j.fields.map(k => labels[k] || k).join("、") : (j.error === "turnstile" ? "驗證沒有通過，請重新勾選「我不是機器人」後再試一次。" : j.error === "payment_not_configured" ? "付款功能尚未開放，請稍後再試或到 Instagram 私訊我們。" : "發生錯誤，請稍後再試。");
+        if (window.turnstile && tsId !== null) { turnstile.reset(tsId); tsToken = null; }
         err.hidden = false; btn.disabled = false; btn.textContent = "前往信用卡付款"; return;
       }
       const form = document.createElement("form"); form.method = "POST"; form.action = j.gateway;

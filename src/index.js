@@ -49,6 +49,23 @@ function clean(v, max) {
   return String(v ?? "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, max);
 }
 
+async function verifyTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET_KEY) return true; // not configured yet: skip
+  if (!token) return false;
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET_KEY);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const j = await r.json();
+    return j.success === true;
+  } catch (e) {
+    console.error("turnstile verify error", e.message);
+    return false;
+  }
+}
+
 async function handleCheckout(request, env) {
   const cfg = newebpayConfig(env);
   if (!cfg.ready) return json({ error: "payment_not_configured" }, 503);
@@ -73,6 +90,9 @@ async function handleCheckout(request, env) {
   if (storeId && !/^\d{6}$/.test(storeId)) errors.push("storeId");
   if (!body.agree) errors.push("agree");
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
+  if (!(await verifyTurnstile(env, body.turnstile, request.headers.get("CF-Connecting-IP")))) {
+    return json({ error: "turnstile" }, 403);
+  }
 
   const influencer = influencerFor(body.ref, env);
   const amount = priceFor(influencer);
@@ -217,11 +237,12 @@ export default {
         hashKeyLength32: cfg.hashKey?.length === 32,
         hashIvLength16: cfg.hashIv?.length === 16,
         database: Boolean(env.DB),
+        turnstile: Boolean(env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY),
       });
     }
     if (p === "/api/price") {
       const inf = influencerFor(url.searchParams.get("ref"), env);
-      return json({ price: priceFor(inf), listPrice: PRODUCT.price, influencer: inf?.name ?? null, test: newebpayConfig(env).test });
+      return json({ price: priceFor(inf), listPrice: PRODUCT.price, influencer: inf?.name ?? null, test: newebpayConfig(env).test, turnstileSiteKey: env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SITE_KEY : null });
     }
     if (p === "/api/checkout" && request.method === "POST") return handleCheckout(request, env);
     if (p === "/api/newebpay/notify" && request.method === "POST") return handleNotify(request, env);
