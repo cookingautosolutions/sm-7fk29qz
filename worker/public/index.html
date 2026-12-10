@@ -18,6 +18,11 @@
   .wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
 
   /* top nav + sticky product bar */
+  .gnav .lang{display:flex;align-items:center;gap:14px}
+  .gnav .lang a{font-size:12px;color:var(--sub)}
+  .gnav .lang a b{color:var(--ink);font-weight:600}
+  .gnav .lang a:hover{color:var(--ink)}
+  @media (max-width:560px){.gnav .lang>span{display:none}}
   .gnav{height:44px;background:rgba(251,251,253,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
   .gnav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between}
   .gnav img{height:26px;width:auto}
@@ -207,7 +212,7 @@
 </head>
 <body>
 
-<div class="gnav"><div class="wrap"><img src="/assets/logo-dark.png" alt="ZERO WASTE · COOKING tennis"><span>Designed in California and Taichung</span></div></div>
+<div class="gnav"><div class="wrap"><img src="/assets/logo-dark.png" alt="ZERO WASTE · COOKING tennis"><span class="lang"><span>Designed in California and Taichung</span><a href="/en/" lang="en">English</a><a href="/" aria-current="page"><b>繁體中文</b></a></span></div></div>
 <nav class="lnav"><div class="wrap">
   <a class="name" href="#top"><img src="/assets/logo-icon.png" alt="" width="30" height="30">COOKING Tennis</a>
   <div class="links"><a href="#data">測試數據</a><a href="#features">功能</a><a href="#how">使用方式</a><a href="#specs">規格</a><a class="pill" href="#buy">購買</a></div>
