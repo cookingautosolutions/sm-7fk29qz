@@ -1,116 +1,436 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>COOKING Tennis｜網球回壓罐 rePressurizer</title>
-<meta name="description" content="COOKING Tennis 網球回壓罐：一次放 3 顆網球，加壓至約 24 psi，靜置 3–7 天讓舊球恢復彈性。台灣出貨，七天鑑賞期。">
-<link rel="icon" href="/img/logo-icon.png">
-<link rel="stylesheet" href="/style.css">
-<style>.tbd{color:#d70015;font-weight:600}</style>
+<meta name="description" content="COOKING Tennis 網球回壓罐：一次放 3 顆網球，加壓至約 24 psi，靜置 3–7 天讓舊球恢復彈性。售價 NT$ 2,950，7-11 取貨免運，七天鑑賞期。">
+<link rel="icon" href="/assets/logo-icon.png">
+<link rel="apple-touch-icon" href="/assets/logo-icon.png">
+<meta property="og:image" content="/assets/logo-icon.png">
+<style>
+  :root{--ink:#1d1d1f;--sub:#6e6e73;--paper:#fff;--soft:#f5f5f7;--orange:#C8622A;--orange-hover:#b2551f;--ball:#8DC63F;--max:980px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang TC","Noto Sans TC","Microsoft JhengHei","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+  img,video{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+
+  /* top nav + sticky product bar */
+  .gnav{height:44px;background:rgba(251,251,253,.85);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
+  .gnav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between}
+  .gnav img{height:26px;width:auto}
+  .gnav span{font-size:12px;color:var(--sub)}
+  .lnav{position:sticky;top:0;z-index:20;height:52px;background:rgba(251,251,253,.8);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08)}
+  .lnav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between}
+  .lnav .name{font-size:21px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  .lnav .name img{width:30px;height:30px;border-radius:50%}
+  .lnav .links{display:flex;align-items:center;gap:22px;font-size:12px}
+  .lnav .links a:not(.pill){color:var(--ink);opacity:.8}
+  .lnav .links a:not(.pill):hover{opacity:1}
+  .pill{display:inline-block;background:var(--orange);color:#fff!important;border-radius:980px;padding:5px 13px;font-size:12px;font-weight:500}
+  .pill:hover{background:var(--orange-hover)}
+  .btn{display:inline-block;background:var(--orange);color:#fff;border-radius:980px;padding:12px 24px;font-size:17px;font-weight:400}
+  .btn:hover{background:var(--orange-hover)}
+  .link{color:var(--orange);font-size:19px}
+  .link:hover{text-decoration:underline}
+  .link::after{content:" ›"}
+
+  /* hero (dark) */
+  .hero{background:#000;color:#f5f5f7;text-align:center;padding:70px 0 0;overflow:hidden}
+  .hero .eyebrow{font-size:24px;font-weight:600;color:#f5f5f7;margin-bottom:6px}
+  .hero h1{font-size:clamp(48px,8vw,96px);line-height:1.04;font-weight:700;letter-spacing:-.035em;background:linear-gradient(90deg,#fff 0%,#f0c4a6 60%,var(--orange) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.sub{font-size:clamp(19px,2.4vw,24px);color:#a1a1a6;margin:18px auto 26px;max-width:620px;line-height:1.35}
+  .hero .ctas{display:flex;gap:26px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .hero .stage{margin:48px auto 0;max-width:420px;position:relative}
+  .hero video{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent);mask-image:linear-gradient(to bottom,#000 78%,transparent)}
+
+  /* light sections */
+  section{padding:120px 0}
+  .soft{background:var(--soft)}
+  .center{text-align:center}
+  .kicker{font-size:21px;font-weight:600;color:var(--orange);margin-bottom:8px}
+  h2{font-size:clamp(40px,6vw,64px);line-height:1.06;font-weight:700;letter-spacing:-.03em}
+  .lede{font-size:clamp(19px,2.2vw,24px);color:var(--sub);line-height:1.4;max-width:700px;margin:20px auto 0}
+
+  /* data */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:64px}
+  .stat{background:#fff;border-radius:28px;padding:36px 28px;text-align:left}
+  .stat .label{font-size:17px;color:var(--sub);font-weight:500}
+  .stat .big{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:10px}
+  .stat .big small{font-size:24px;font-weight:600;color:var(--sub)}
+  .stat .note{font-size:15px;color:var(--sub);margin-top:6px}
+  .stat.hl .big{color:var(--orange)}
+  .bars{background:#fff;border-radius:28px;padding:40px;margin-top:20px}
+  .bars h3{font-size:24px;font-weight:600;margin-bottom:6px}
+  .bars .cap{font-size:15px;color:var(--sub);margin-bottom:28px}
+  .row{display:grid;grid-template-columns:190px 1fr 70px;align-items:center;gap:16px;margin-bottom:14px;font-size:15px}
+  .row .track{height:14px;background:#eee;border-radius:7px;overflow:hidden}
+  .row .fill{height:100%;border-radius:7px;background:#c7c7cc;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+  .row.new .fill{background:var(--ink)}
+  .row.flat .fill{background:#c7c7cc}
+  .row.rep .fill{background:var(--orange)}
+  .row b{font-weight:600;text-align:right}
+  .group{margin-bottom:26px}
+  .group h4{font-size:17px;font-weight:600;margin-bottom:12px}
+  .foot{font-size:12px;color:var(--sub);line-height:1.6;margin-top:18px}
+
+  /* features grid */
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:64px}
+  .tile{background:var(--soft);border-radius:28px;padding:44px 40px;min-height:340px;display:flex;flex-direction:column}
+  .tile.dark{background:#000;color:#f5f5f7}
+  .tile .t-k{font-size:17px;font-weight:600;color:var(--orange)}
+  .tile h3{font-size:32px;line-height:1.12;font-weight:700;letter-spacing:-.02em;margin:8px 0 14px}
+  .tile p{font-size:17px;line-height:1.5;color:var(--sub)}
+  .tile.dark p{color:#a1a1a6}
+  .tile .big-num{font-size:88px;font-weight:700;letter-spacing:-.04em;margin-top:auto;line-height:1}
+  .tile .big-num small{font-size:32px}
+  .tile.wide{grid-column:1/-1;min-height:auto}
+  .tile.principle{grid-column:1/-1;padding:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:auto;overflow:hidden}
+  .principle .p-img{background:#000;display:flex;align-items:center;justify-content:center;padding:28px 0}
+  .principle .p-img img{max-height:520px;width:auto}
+  .principle .p-txt{padding:48px 44px;display:flex;flex-direction:column;justify-content:center}
+  .principle .p-txt p+p{margin-top:12px}
+  .p-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px;counter-reset:s}
+  .p-steps li{border-top:2px solid #333;padding-top:12px;font-size:14px;color:#a1a1a6;line-height:1.4;counter-increment:s}
+  .p-steps li b{display:block;color:#f5f5f7;font-weight:600;font-size:15px;margin-bottom:4px}
+  .p-steps li b::before{content:counter(s) ". ";color:var(--orange)}
+  .p-steps li:nth-child(2){border-color:var(--orange)}
+  .tile.photo{padding:0;overflow:hidden;background:#000;position:relative}
+  .tile.photo img,.tile.photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+  /* product spotlight */
+  .spot{background:#000;color:#f5f5f7}
+  .spot .grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+  .spot video{width:100%;max-width:380px;margin:0 auto;aspect-ratio:9/16;object-fit:cover;border-radius:28px}
+  .spot h2{color:#f5f5f7}
+  .spot .lede{color:#a1a1a6;margin-left:0}
+
+  /* how */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:56px;text-align:left}
+  .step{background:#fff;border-radius:24px;padding:30px}
+  .step .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;margin-bottom:16px}
+  .step h3{font-size:21px;font-weight:600;margin-bottom:6px}
+  .step p{font-size:15px;color:var(--sub);line-height:1.5}
+  .video-card{margin-top:20px;border-radius:28px;overflow:hidden;background:#000}
+  .video-card video{width:100%;aspect-ratio:16/9;object-fit:contain}
+
+  /* specs */
+  .specs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #d2d2d7;margin-top:56px}
+  .spec{padding:28px 20px 28px 0;border-bottom:1px solid #d2d2d7}
+  .spec .v{font-size:32px;font-weight:700;letter-spacing:-.02em}
+  .spec .k{font-size:15px;color:var(--sub);margin-top:4px}
+  .box{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:56px}
+  .box img{border-radius:28px;width:100%;aspect-ratio:4/5;object-fit:cover;background:#000}
+  .inbox{margin-top:28px;font-size:17px;color:var(--sub)}
+  .inbox b{color:var(--ink);font-weight:600}
+
+  /* faq */
+  .faq{max-width:760px;margin:56px auto 0;text-align:left}
+  details{border-bottom:1px solid #d2d2d7}
+  summary{list-style:none;cursor:pointer;padding:24px 0;font-size:21px;font-weight:600;display:flex;justify-content:space-between;gap:20px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-weight:300;font-size:28px;line-height:.8;color:var(--sub)}
+  details[open] summary::after{content:"−"}
+  details ol,details p{padding:0 0 24px 0;font-size:17px;color:var(--sub);line-height:1.55}
+  details ol{padding-left:22px}
+
+  /* buy */
+  .buy{background:#000;color:#f5f5f7;text-align:center}
+  .buy h2{color:#f5f5f7}
+  .buy img.mark{height:64px;width:auto;margin:0 auto 36px}
+  .buy .lede{color:#a1a1a6;margin-bottom:34px}
+
+  .regions{display:flex;justify-content:center;gap:10px 28px;flex-wrap:wrap;margin-top:28px;font-size:15px}
+  .regions a{color:#f0c4a6}
+  .regions a:hover{text-decoration:underline}
+  .regions a::after{content:" ↗";font-size:12px}
+  .contact{margin-top:48px;text-align:center}
+  .contact p{font-size:17px;color:var(--sub);margin-bottom:18px}
+  .ig-card{display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:22px}
+  .ig-card img{width:88px;height:88px;border-radius:50%;padding:3px;background:conic-gradient(#f58529,#dd2a7b,#8134af,#515bd4,#f58529);}
+  .ig-handle{font-size:19px;font-weight:600;color:var(--ink);margin-top:6px}
+  .ig-sub{font-size:14px;color:var(--sub)}
+  .ig-card:hover .ig-handle{color:var(--orange)}
+  .ig-qr{margin-top:32px;display:flex;flex-direction:column;align-items:center}
+  .ig-qr img{width:160px;height:auto;border-radius:16px;background:#fff;padding:6px}
+  .ig-qr p{font-size:13px;margin:10px 0 0}
+  @media (max-width:820px){.ig-qr{display:none}}
+  details ol a,footer a{color:var(--orange)}
+  .safety{font-size:12px;color:var(--sub);line-height:1.7;padding:40px 0;border-bottom:1px solid #d2d2d7}
+  .safety b{color:var(--ink)}
+  footer{font-size:12px;color:var(--sub);padding:22px 0 40px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .9s ease,transform .9s ease}
+  .reveal.in{opacity:1;transform:none}
+
+
+  @media (max-width:820px){
+    section{padding:84px 0}
+    .stats,.steps,.specs{grid-template-columns:1fr}
+    .tiles,.box,.spot .grid{grid-template-columns:1fr}
+    .tile.principle{grid-template-columns:1fr}
+    .principle .p-img img{max-height:380px}
+    .principle .p-txt{padding:32px 26px}
+    .p-steps{grid-template-columns:1fr}
+    .tiles .tile:nth-child(4){order:5}.tiles .tile:nth-child(5){order:4}.tiles .tile:nth-child(6){order:7}.tiles .tile:nth-child(7){order:6}
+    .tiles .tile:nth-child(1){order:1}.tiles .tile:nth-child(2){order:2}.tiles .tile:nth-child(3){order:3}.tiles .tile:nth-child(8){order:8}
+    .tile.photo{min-height:260px}
+    .lnav .links a:not(.pill){display:none}
+    .row{grid-template-columns:120px 1fr 56px;font-size:13px}
+    .bars{padding:28px 22px}
+    .spot{text-align:center}
+    .spot .lede{margin:20px auto 0}
+  }
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+  /* zh-TW shop additions */
+  .price{font-size:21px;color:#f5f5f7;margin:-6px 0 24px}
+  .price b{font-size:32px;font-weight:700}
+  .buybox{max-width:560px;margin:0 auto;background:#1d1d1f;border-radius:28px;padding:28px 28px 22px;text-align:left}
+  .buybox .r{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #333;font-size:17px}
+  .buybox .r:last-of-type{border-bottom:0}
+  .buybox .r span:first-child{color:#a1a1a6;flex-shrink:0}
+  .buybox .r span:last-child{text-align:right}
+  .buy .note{color:#a1a1a6;font-size:15px;margin-top:22px;line-height:1.6}
+  .buy .note a{color:#f0c4a6;text-decoration:underline}
+  .buy .ctas{margin-top:30px}
+  .ig-mobile{display:none}
+  @media (max-width:820px){.ig-mobile{display:inline-block}}
+  .seller{padding:28px 0 0;font-size:12px;color:var(--sub);line-height:1.9}
+  .seller b{color:var(--ink);font-weight:600}
+  .seller a{color:var(--orange)}
+</style>
 </head>
 <body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="/"><img src="/img/logo-icon.png" alt="">COOKING Tennis</a>
-  <div class="links"><a class="hide-m" href="/#how">使用方式</a><a class="hide-m" href="/#spec">規格</a><a href="/returns.html">退換貨</a><a href="/#buy">購買</a></div>
+
+<div class="gnav"><div class="wrap"><img src="/assets/logo-dark.png" alt="ZERO WASTE · COOKING tennis"><span>Designed in California and Taichung</span></div></div>
+<nav class="lnav"><div class="wrap">
+  <a class="name" href="#top"><img src="/assets/logo-icon.png" alt="" width="30" height="30">COOKING Tennis</a>
+  <div class="links"><a href="#data">測試數據</a><a href="#features">功能</a><a href="#how">使用方式</a><a href="#specs">規格</a><a class="pill" href="#buy">購買</a></div>
 </div></nav>
 
-<header class="hero">
+<header class="hero" id="top">
   <div class="wrap">
-    <p class="eyebrow">COOKING Tennis</p>
-    <h1>網球回壓罐<br>rePressurizer</h1>
-    <p class="lede">一次放入 3 顆網球，加壓到約 24 psi，靜置 3–7 天，舊球就能恢復彈性。少買新球，也少丟一點垃圾。</p>
+    <p class="eyebrow">網球回壓罐 rePressurizer</p>
+    <h1>彈跳如新。</h1>
+    <p class="sub">沒氣的網球，回到新開罐的彈跳。用你家現有的打氣筒就行。</p>
     <p class="price">售價 <b>NT$ 2,950</b></p>
-    <div class="ctas"><a class="btn" href="#buy">立即購買</a><a class="btn ghost" href="#how">看使用方式</a></div>
-    <img src="/img/hero-poster.jpg" alt="網球回壓罐加壓中，罐內放有三顆網球" width="1080" height="1920" loading="eager">
+    <div class="ctas"><a class="btn" href="#buy">立即購買</a><a class="link" href="#data">看測試數據</a></div>
+  </div>
+  <div class="stage">
+    <video src="/assets/hero-pressurize.mp4" poster="/assets/hero-poster.jpg" autoplay muted loop playsinline aria-label="回壓罐加壓中，罐內的網球受壓"></video>
   </div>
 </header>
 
-<section id="how" class="soft">
-  <div class="wrap">
-    <h2>放入、打氣、靜置。</h2>
-    <p class="sub">不需要特殊工具，一般打氣筒就能用。</p>
-    <div class="grid3">
-      <div class="card"><p class="n">1　放入</p><h3>最多 3 顆網球</h3><p>打開罐蓋放入網球，鎖緊罐蓋，直到固定插銷可以插入。</p></div>
-      <div class="card"><p class="n">2　打氣</p><h3>加壓到約 24 psi</h3><p>用美式氣嘴（Schrader）的打氣筒接上充氣閥，洩壓閥開始排氣時就停止，此時約為 24 psi。</p></div>
-      <div class="card"><p class="n">3　靜置</p><h3>放置 3–7 天</h3><p>避免陽光直射，靜置 3–7 天，網球就會恢復圓潤與彈性。</p></div>
+<main>
+
+<section class="soft" id="data">
+  <div class="wrap center">
+    <p class="kicker reveal">測試數據</p>
+    <h2 class="reveal">用量的，不是用猜的。</h2>
+    <p class="lede reveal">用手指捏球很主觀。所以我們讓網球從固定高度落下，量它彈多高。</p>
+
+    <div class="stats">
+      <div class="stat reveal"><p class="label">放置 3 個月、漏氣後的第二次彈跳</p><p class="big">−23.6<small> cm</small></p><p class="note">從 45.6 cm 掉到 22.0 cm</p></div>
+      <div class="stat hl reveal"><p class="label">用回壓罐恢復</p><p class="big">+23.1<small> cm</small></p><p class="note">回到 45.1 cm</p></div>
+      <div class="stat reveal"><p class="label">恢復到新球的彈跳</p><p class="big">99<small>%</small></p><p class="note">第二次彈跳，45.1 對 45.6 cm</p></div>
+    </div>
+
+    <div class="bars reveal" style="text-align:left">
+      <h3>彈跳高度</h3>
+      <p class="cap">3 顆球的平均值，單位 cm。A ＝ 第一次彈跳，B ＝ 第二次彈跳。</p>
+      <div class="group">
+        <h4>A · 第一次彈跳</h4>
+        <div class="row new"><span>新開罐</span><div class="track"><div class="fill" data-w="83.4"></div></div><b>83.4</b></div>
+        <div class="row flat"><span>放 3 個月、漏氣</span><div class="track"><div class="fill" data-w="76.3"></div></div><b>76.3</b></div>
+        <div class="row rep"><span>回壓之後</span><div class="track"><div class="fill" data-w="83.3"></div></div><b>83.3</b></div>
+      </div>
+      <div class="group">
+        <h4>B · 第二次彈跳</h4>
+        <div class="row new"><span>新開罐</span><div class="track"><div class="fill" data-w="45.6"></div></div><b>45.6</b></div>
+        <div class="row flat"><span>放 3 個月、漏氣</span><div class="track"><div class="fill" data-w="22.0"></div></div><b>22.0</b></div>
+        <div class="row rep"><span>回壓之後</span><div class="track"><div class="fill" data-w="45.1"></div></div><b>45.1</b></div>
+      </div>
+      <p class="foot">測試方式：同品牌、同型號的網球 6 顆，來自 2 罐。一罐剛開封；另一罐打過之後，漏氣放置 3 個月。每個數值都是 3 顆球從固定高度落在同一地面的平均。測試用的回壓罐由 COOKING tennis 與製造夥伴共同開發。</p>
     </div>
   </div>
 </section>
 
-<section>
-  <div class="wrap">
-    <h2>為什麼有用？</h2>
-    <p class="sub">網球變軟，是因為球內的空氣慢慢從橡膠漏出去。</p>
-    <div class="two">
-      <img src="/img/principle.jpg" alt="加壓原理示意圖" width="600" height="1353" loading="lazy">
-      <div class="card" style="background:var(--soft)">
-        <h3>用 24 psi 的壓力把空氣推回球內</h3>
-        <p>回壓罐讓網球處在約 24 psi 的環境中，壓力大到可以看到球被擠扁。這股壓力會把空氣推回球心。靜置 3–7 天後洩壓，網球就能回到接近新球的彈跳。</p>
-        <p style="margin-top:12px">嚴重磨損的網球可能無法完全恢復；漏氣較多的球，建議靜置滿 7 天。</p>
+<section id="features">
+  <div class="wrap center">
+    <p class="kicker reveal">功能</p>
+    <h2 class="reveal">外表簡單，<br>裡面精準。</h2>
+    <div class="tiles" style="text-align:left">
+      <div class="tile dark reveal">
+        <span class="t-k">洩壓閥</span>
+        <h3>不用壓力錶，也不用猜。</h3>
+        <p>打氣打到洩壓閥開始排氣就停。它會在設定壓力自動洩氣，跟剛開罐的比賽用球一樣。</p>
+        <p class="big-num" style="color:#fff">24<small> psi</small></p>
+      </div>
+      <div class="tile photo reveal"><video src="/assets/closeup-out-valve.mp4" poster="/assets/closeup-out-valve.jpg" autoplay muted loop playsinline aria-label="洩壓閥與拉環特寫"></video></div>
+      <div class="tile dark principle reveal">
+        <div class="p-img"><img src="/assets/principle.jpg" alt="回壓罐內三顆網球被壓力擠扁"></div>
+        <div class="p-txt">
+          <span class="t-k">原理</span>
+          <h3>24 psi 的力量。</h3>
+          <p>網球會變軟，是因為球內的空氣慢慢從橡膠漏出去。回壓罐讓網球處在約 24 psi 的空氣中，壓力大到看得見球被擠扁。</p>
+          <p>這股壓力會把空氣推回球心。靜置 3–7 天後洩壓，網球就會彈回圓形，恢復新開罐的彈跳。</p>
+          <ol class="p-steps"><li><b>沒氣的球</b>球心的空氣漏掉了</li><li><b>加壓中</b>空氣被推回球內</li><li><b>洩壓後</b>恢復圓形，彈跳如新</li></ol>
+        </div>
+      </div>
+      <div class="tile photo reveal"><video src="/assets/closeup-in-valve.mp4" poster="/assets/closeup-in-valve.jpg" autoplay muted loop playsinline aria-label="美式充氣閥特寫"></video></div>
+      <div class="tile reveal">
+        <span class="t-k">美式氣嘴（Schrader）</span>
+        <h3>家裡的打氣筒就能用。</h3>
+        <p>跟汽車、機車和大多數腳踏車輪胎一樣的氣嘴。球類打氣筒、直立式打氣筒、電動打氣機，甚至加油站的打氣機都可以。</p>
+      </div>
+      <div class="tile photo reveal"><video src="/assets/closeup-pin.mp4" poster="/assets/closeup-pin.jpg" autoplay muted loop playsinline aria-label="固定插銷鎖住罐蓋的特寫"></video></div>
+      <div class="tile reveal">
+        <span class="t-k">氣密固定插銷</span>
+        <h3>插得進去，就是鎖緊了。</h3>
+        <p>罐蓋完全鎖緊後，固定插銷才插得進去。看得到、摸得到，確認罐子是密封的，存放期間壓力都能保持穩定。</p>
+      </div>
+      <div class="tile reveal wide">
+        <span class="t-k">拉環洩壓</span>
+        <h3>一拉，就洩壓。</h3>
+        <p>拉住洩壓閥的拉環幾秒，安全地把空氣放掉。嘶嘶聲停了再打開罐蓋，不需要工具，也不會突然噴開。</p>
       </div>
     </div>
   </div>
 </section>
 
-<section id="spec" class="soft">
-  <div class="wrap">
-    <h2>規格</h2>
-    <table class="spec">
-      <tr><th>品名</th><td>COOKING Tennis 網球回壓罐 rePressurizer</td></tr>
-      <tr><th>型號</th><td>TBRP-25100</td></tr>
-      <tr><th>容量</th><td>網球 3 顆</td></tr>
-      <tr><th>預設洩壓壓力</th><td>約 24 psi</td></tr>
-      <tr><th>最大使用壓力</th><td>80 psi</td></tr>
-      <tr><th>尺寸</th><td>約 300 × 106 × 108 mm</td></tr>
-      <tr><th>重量</th><td>960 g</td></tr>
-      <tr><th>充氣閥</th><td>美式氣嘴（Schrader）</td></tr>
-      <tr><th>注意</th><td>不含打氣筒，可使用球類打氣筒、腳踏車打氣筒、電動打氣機等美式氣嘴打氣設備。</td></tr>
-    </table>
-    <div class="two">
-      <img src="/img/box-closed.jpg" alt="網球回壓罐外盒" width="1000" height="1250" loading="lazy">
-      <img src="/img/box-open.jpg" alt="外盒打開後的網球回壓罐" width="1000" height="1334" loading="lazy">
+<section class="spot">
+  <div class="wrap grid">
+    <video class="reveal" src="/assets/turntable.mp4" poster="/assets/turntable-poster.jpg" autoplay muted loop playsinline aria-label="回壓罐在轉盤上旋轉展示"></video>
+    <div class="reveal">
+      <p class="kicker">設計</p>
+      <h2>一眼看透。</h2>
+      <p class="lede">透明罐身，球在裡面的狀態一目了然。最多放 3 顆球，一個罐蓋、一支固定插銷，沒有其他會弄丟的零件。</p>
     </div>
   </div>
 </section>
 
-<section id="buy" class="buy">
+<section class="soft" id="how">
+  <div class="wrap center">
+    <p class="kicker reveal">使用方式</p>
+    <h2 class="reveal">打氣、靜置、上場。</h2>
+    <div class="steps">
+      <div class="step reveal"><div class="n">1</div><h3>放入</h3><p>打開罐蓋，放入最多 3 顆網球。鎖緊罐蓋，直到固定插銷可以插入。</p></div>
+      <div class="step reveal"><div class="n">2</div><h3>打氣</h3><p>用美式氣嘴的打氣筒接上充氣閥。洩壓閥開始排氣時就停，此時約為 24 psi。</p></div>
+      <div class="step reveal"><div class="n">3</div><h3>靜置</h3><p>避免陽光直射，靜置 3–7 天，網球就會恢復圓潤與彈性。</p></div>
+    </div>
+    <div class="video-card reveal">
+      <video src="/assets/how-to.mp4" poster="/assets/how-to-poster.jpg" controls playsinline preload="none" aria-label="回壓罐使用教學影片"></video>
+    </div>
+  </div>
+</section>
+
+<section id="specs">
   <div class="wrap">
-    <h2>購買</h2>
-    <p class="sub">台灣出貨，付款後 10 個工作天內出貨，七天鑑賞期。</p>
+    <div class="center"><p class="kicker reveal">規格</p><h2 class="reveal">網球回壓罐</h2></div>
+    <div class="specs">
+      <div class="spec reveal"><p class="v">3 顆</p><p class="k">容量</p></div>
+      <div class="spec reveal"><p class="v">約 24 psi</p><p class="k">預設洩壓壓力</p></div>
+      <div class="spec reveal"><p class="v">80 psi</p><p class="k">最大使用壓力</p></div>
+      <div class="spec reveal"><p class="v">300 × 106 × 108 mm</p><p class="k">尺寸（約）</p></div>
+      <div class="spec reveal"><p class="v">960 g</p><p class="k">重量</p></div>
+      <div class="spec reveal"><p class="v">Schrader</p><p class="k">充氣閥（美式氣嘴）</p></div>
+    </div>
     <div class="box">
-      <div class="row"><span>商品</span><span>網球回壓罐 rePressurizer × 1</span></div>
-      <div class="row"><span>售價</span><span>NT$ 2,950</span></div>
-      <div class="row"><span>運送方式與運費</span><span>7-11 交貨便（門市取貨），免運費</span></div>
-      <div class="row"><span>付款方式</span><span>信用卡（藍新金流）</span></div>
-      <p class="note">線上結帳即將開放。開放前請透過 Instagram 私訊訂購。詳細說明見<a href="/returns.html">退換貨與運送政策</a>。</p>
+      <img class="reveal" src="/assets/box-closed.jpg" alt="網球回壓罐外盒">
+      <img class="reveal" src="/assets/box-open.jpg" alt="外盒打開後的回壓罐罐蓋">
     </div>
-    <div class="ctas"><a class="btn" href="https://ig.me/m/cookingtennis_global" target="_blank" rel="noopener">IG 私訊訂購</a></div>
+    <p class="inbox reveal"><b>盒內包含：</b>回壓罐罐身 ×1 · 罐蓋 ×1 · 固定插銷 ×1 · 多國語言說明書（英文、中文、西班牙文、日文）。不含打氣筒。型號 TBRP-25100。</p>
   </div>
 </section>
 
-<section style="padding:48px 0">
-  <div class="wrap" style="font-size:13px;color:var(--sub);line-height:1.8">
-    <p><b style="color:var(--ink)">安全注意事項</b>　洩壓閥開始排氣時請停止打氣，過度加壓可能損壞回壓罐。請勿超過最大使用壓力 80 psi。使用及存放時避免陽光直射與高溫。罐蓋須完全鎖緊、能插入固定插銷後才可加壓。請放在兒童無法取得之處。發現裂痕或氣閥異常時請停止使用。洩壓閥與充氣口以專利方式固定，請勿自行拆解罐蓋。</p>
+<section class="soft">
+  <div class="wrap center">
+    <p class="kicker reveal">常見問題</p>
+    <h2 class="reveal">有問題？這裡有答案。</h2>
+    <div class="faq">
+      <details><summary>罐子保持不住壓力。</summary><ol><li>確認罐蓋已經完全鎖緊。</li><li>檢查打氣筒氣嘴的接頭有沒有漏氣。</li><li>確認洩壓閥有確實固定。</li></ol></details>
+      <details><summary>彈性沒有完全恢復。</summary><ol><li>漏氣比較多的球需要更長的時間，最多靜置滿 7 天。</li><li>確認壓力維持在 24 psi 以上。</li><li>嚴重磨損的球可能無法完全恢復。</li></ol></details>
+      <details><summary>打不進氣。</summary><ol><li>確認打氣筒可以正常使用。</li><li>確認氣嘴有對準充氣閥。</li><li>還是不行的話，請到 Instagram 私訊我們。</li></ol></details>
+      <details><summary>需要特殊的打氣筒嗎？</summary><p>不用。只要是美式氣嘴（Schrader）的打氣設備都可以：球類打氣筒、腳踏車直立式打氣筒、電動打氣機，或加油站的打氣機。商品不含打氣筒。</p></details>
+      <details><summary>可以退貨嗎？</summary><p>可以。收到商品後 7 日內享有鑑賞期，詳細說明請見<a href="/returns.html">退換貨與運送政策</a>。</p></details>
+    </div>
+    <div class="contact reveal">
+      <div class="ig-card">
+        <img src="/assets/logo-icon.png" alt="COOKING Tennis Instagram 大頭貼" width="88" height="88">
+        <span class="ig-sub">COOKING Tennis 官方 Instagram 客服</span>
+      </div>
+      <p>還有問題？到 Instagram 私訊我們。</p>
+      <div class="ig-qr">
+        <img src="/assets/ig-qr.png" alt="COOKING Tennis Instagram 的 QR code" width="160" height="160">
+        <p>用手機掃描，開啟我們的 Instagram</p>
+      </div>
+      <a class="btn ig-mobile" href="https://ig.me/m/cookingtennis_global" target="_blank" rel="noopener">開啟 Instagram 私訊</a>
+    </div>
   </div>
 </section>
-<footer><div class="wrap">
-  <div class="cols">
-    <div>
-      <h4>賣家資訊</h4>
-      <p>商店名稱：COOKING Tennis<br>
-      營業人名稱：運釀網球館　統一編號：94476915<br>
-      地址：台中市西區中興街 183 號 B2 樓之 2<br>
-      客服電話：04-2301-7551　客服信箱：<a href="mailto:cookingtennis@gmail.com">cookingtennis@gmail.com</a><br>
-      Instagram：<a href="https://www.instagram.com/cookingtennis_global/" target="_blank" rel="noopener">@cookingtennis_global</a></p>
+
+<section class="buy" id="buy">
+  <div class="wrap center">
+    <img class="mark reveal" src="/assets/logo-light.png" alt="ZERO WASTE · COOKING tennis">
+    <h2 class="reveal">打更久。<br>花更少。<br>彈跳如新。</h2>
+    <p class="lede reveal">台灣出貨，7-11 取貨免運。</p>
+    <div class="buybox reveal">
+      <div class="r"><span>商品</span><span>網球回壓罐 rePressurizer × 1</span></div>
+      <div class="r"><span>售價</span><span><b>NT$ 2,950</b></span></div>
+      <div class="r"><span>運送</span><span>7-11 交貨便（門市取貨），免運費</span></div>
+      <div class="r"><span>出貨</span><span>付款後 10 個工作天內</span></div>
+      <div class="r"><span>付款</span><span>信用卡（藍新金流）</span></div>
     </div>
-    <div>
-      <h4>購物說明</h4>
-      <p><a href="/returns.html">退換貨與運送政策</a><br><a href="/privacy.html">隱私權政策</a></p>
+    <p class="note reveal">線上結帳即將開放，開放前請到 Instagram 私訊訂購。<br>收到商品後享七天鑑賞期，詳見<a href="/returns.html">退換貨與運送政策</a>。</p>
+    <div class="ctas reveal">
+      <div class="ig-qr" style="margin-top:0">
+        <img src="/assets/ig-qr.png" alt="COOKING Tennis Instagram 的 QR code" width="160" height="160">
+        <p style="color:#a1a1a6">用手機掃描，到 Instagram 私訊訂購</p>
+      </div>
+      <a class="btn ig-mobile" href="https://ig.me/m/cookingtennis_global" target="_blank" rel="noopener">Instagram 私訊訂購</a>
     </div>
   </div>
-  <p class="copy">© <span class="yr"></span> COOKING Tennis. All rights reserved. 型號 TBRP-25100</p>
-</div></footer>
-<script>document.querySelectorAll(".yr").forEach(e=>e.textContent=new Date().getFullYear())</script>
+</section>
+
+<div class="wrap safety">
+  <p><b>安全注意事項</b>　洩壓閥開始排氣時請停止打氣，過度加壓可能損壞回壓罐。請勿超過最大使用壓力 80 psi。使用及存放時避免陽光直射與高溫。罐蓋須完全鎖緊、能插入固定插銷後才可加壓。請放在兒童無法取得之處。發現裂痕或氣閥異常時請停止使用。洩壓閥與充氣口以專利方式固定，請勿自行拆解罐蓋。</p>
+  <div class="seller">
+    <b>賣家資訊</b>　營業人名稱：COOKING Tennis　代表人：張英昌<br>
+    營業地址：台中市西區中興街 183 號 B2 樓之 2　客服信箱：<a href="mailto:cookingtennis@gmail.com">cookingtennis@gmail.com</a><br>
+    <a href="/returns.html">退換貨與運送政策</a>　·　<a href="/privacy.html">隱私權政策</a>
+  </div>
+</div>
+<footer><div class="wrap"><span>© <span class="yr"></span> COOKING Tennis. All rights reserved.</span><span>型號 TBRP-25100</span></div></footer>
+
+</main>
+
+<script>
+  document.querySelectorAll(".yr").forEach(e=>e.textContent=new Date().getFullYear());
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("in");
+      e.target.querySelectorAll(".fill").forEach(f=>f.style.width=(f.dataset.w/90*100)+"%"); io.unobserve(e.target);} }),{threshold:.15});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+  // Meta Pixel (same ID as the English site)
+  const META_PIXEL_ID = "1161334319734713";
+  if (META_PIXEL_ID) {
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq("init", META_PIXEL_ID);
+    fbq("track", "PageView");
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a || !window.fbq) return;
+    if (/instagram\.com|ig\.me/i.test(a.href)) fbq("trackCustom", "ClickInstagram", { placement: (a.closest("section,header,nav,footer")||{}).id || "page", site: "tw-shop" });
+  });
+</script>
 </body>
 </html>
