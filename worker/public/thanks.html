@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>訂單結果｜COOKING Tennis</title>
+<meta name="description" content="COOKING Tennis 訂單結果">
+<link rel="icon" href="/assets/logo-icon.png">
+<link rel="stylesheet" href="/style.css">
+<style>.tbd{color:#d70015;font-weight:600}.igq{margin-top:14px}.igq img{width:150px;border-radius:12px}.igq .btn{display:none}@media (max-width:820px){.igq img{display:none}.igq .btn{display:inline-block}}</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/logo-icon.png" alt="">COOKING Tennis</a>
+  <div class="links"><a class="hide-m" href="/#how">使用方式</a><a class="hide-m" href="/#spec">規格</a><a href="/returns.html">退換貨</a><a href="/#buy">購買</a></div>
+</div></nav>
+
+<main class="doc co">
+  <h1 id="t">訂單查詢中…</h1>
+  <p class="updated" id="sub"></p>
+  <div class="sum" id="box" hidden>
+    <div class="r"><span>訂單編號</span><span id="oid"></span></div>
+    <div class="r"><span>金額</span><span id="amt"></span></div>
+    <div class="r"><span>取貨門市</span><span id="store"></span></div>
+    <div class="r"><span>狀態</span><span id="st"></span></div>
+  </div>
+  <p id="msg"></p>
+  <p><a class="btn" href="/">回到首頁</a></p>
+</main>
+<script>
+(function(){
+  const id = new URLSearchParams(location.search).get("order");
+  const T = document.getElementById("t"), S = document.getElementById("sub"), M = document.getElementById("msg");
+  if (!id) { T.textContent = "找不到訂單"; M.textContent = "如果您已完成付款，請到 Instagram 私訊或來信 cookingtennis@gmail.com，我們會協助確認。"; return; }
+  let tries = 0;
+  function load() {
+    fetch("/api/order?id=" + encodeURIComponent(id)).then(r => r.json()).then(o => {
+      if (o.error) { T.textContent = "找不到訂單"; return; }
+      document.getElementById("box").hidden = false;
+      document.getElementById("oid").textContent = o.id;
+      document.getElementById("amt").textContent = "NT$ " + o.amount.toLocaleString("en-US");
+      document.getElementById("store").textContent = "7-11 " + o.store_name;
+      const st = { paid: "付款成功", pending: "等待付款確認", failed: "付款未完成" }[o.status] || o.status;
+      document.getElementById("st").textContent = st + (o.env === "test" ? "（測試）" : "");
+      if (o.status === "paid") { T.textContent = "感謝您的訂購！"; S.textContent = "付款已完成，我們會在 10 個工作天內寄出。"; M.textContent = "取貨通知會以簡訊傳到您的手機。有任何問題，請來信 cookingtennis@gmail.com 或到 Instagram 私訊我們，並附上訂單編號。"; }
+      else if (o.status === "failed") { T.textContent = "付款未完成"; S.textContent = "這筆訂單沒有扣款。"; M.innerHTML = '您可以<a href="/checkout.html">重新結帳</a>，或到 Instagram 私訊我們。'; }
+      else { T.textContent = "正在確認付款…"; if (tries++ < 10) setTimeout(load, 3000); else M.textContent = "付款結果還在確認中，稍後重新整理此頁，或來信 cookingtennis@gmail.com 詢問。"; }
+    }).catch(() => { T.textContent = "查詢失敗"; M.textContent = "請稍後重新整理此頁。"; });
+  }
+  load();
+})();
+</script>
+<footer><div class="wrap">
+  <div class="cols">
+    <div>
+      <h4>賣家資訊</h4>
+      <p>      營業人名稱：COOKING Tennis　代表人：張英昌<br>
+      營業地址：台中市西區中興街 183 號 B2 樓之 2<br>
+      客服信箱：<a href="mailto:cookingtennis@gmail.com">cookingtennis@gmail.com</a></p>
+    </div>
+    <div>
+      <h4>購物說明</h4>
+      <p><a href="/returns.html">退換貨與運送政策</a><br><a href="/privacy.html">隱私權政策</a></p>
+    </div>
+  </div>
+  <p class="copy">© <span class="yr"></span> COOKING Tennis. All rights reserved. 型號 TBRP-25100</p>
+</div></footer>
+<script>document.querySelectorAll(".yr").forEach(e=>e.textContent=new Date().getFullYear())</script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 // Cloudflare Worker for the COOKING Tennis rePressurizer shop (Taiwan).
 // The name must stay "repressurizer" to match the Worker in the Cloudflare dashboard.
+// Secrets (set in the dashboard, never in this file):
+//   NEWEBPAY_TEST_HASH_KEY / NEWEBPAY_TEST_HASH_IV  (test store)
+//   NEWEBPAY_HASH_KEY / NEWEBPAY_HASH_IV            (production store)
 {
   "name": "repressurizer",
   "main": "src/index.js",
@@ -9,5 +12,18 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "repressurizer-db",
+      "database_id": "575f6f18-7923-420d-8ff0-4bd38d3e1da6"
+    }
+  ],
+  "vars": {
+    // "test" = NewebPay test store (no real charges). Change to "production" to go live.
+    "NEWEBPAY_ENV": "test",
+    "NEWEBPAY_TEST_MERCHANT_ID": "MS362591308",
+    "NEWEBPAY_MERCHANT_ID": "MS3851604775"
   }
 }

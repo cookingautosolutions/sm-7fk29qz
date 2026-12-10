@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>結帳｜COOKING Tennis</title>
+<meta name="description" content="COOKING Tennis 網球回壓罐結帳">
+<link rel="icon" href="/assets/logo-icon.png">
+<link rel="stylesheet" href="/style.css">
+<style>.tbd{color:#d70015;font-weight:600}.igq{margin-top:14px}.igq img{width:150px;border-radius:12px}.igq .btn{display:none}@media (max-width:820px){.igq img{display:none}.igq .btn{display:inline-block}}</style>
+</head>
+<body>
+<nav class="nav"><div class="wrap">
+  <a class="brand" href="/"><img src="/assets/logo-icon.png" alt="">COOKING Tennis</a>
+  <div class="links"><a class="hide-m" href="/#how">使用方式</a><a class="hide-m" href="/#spec">規格</a><a href="/returns.html">退換貨</a><a href="/#buy">購買</a></div>
+</div></nav>
+
+<main class="doc co">
+  <div id="testbar" class="testbar" hidden>測試模式：使用藍新測試環境，不會實際扣款。請用測試卡號 4000-2211-1111-1111。</div>
+  <h1>結帳</h1>
+  <p class="updated">COOKING Tennis 網球回壓罐 rePressurizer</p>
+
+  <div class="sum">
+    <div class="r"><span>商品</span><span>網球回壓罐 rePressurizer × 1</span></div>
+    <div class="r"><span>售價</span><span id="price">NT$ 2,950</span></div>
+    <div class="r" id="infrow" hidden><span>專屬優惠</span><span id="inf"></span></div>
+    <div class="r"><span>運送</span><span>7-11 交貨便（門市取貨），免運費</span></div>
+    <div class="r"><span>出貨</span><span>付款後 10 個工作天內</span></div>
+  </div>
+
+  <form id="f" novalidate>
+    <label>收件人姓名<input name="name" autocomplete="name" maxlength="30" required></label>
+    <label>手機號碼<span class="hint">取貨通知會傳簡訊到這支手機</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912345678" maxlength="12" required></label>
+    <label>Email<span class="hint">付款通知會寄到這裡</span><input name="email" type="email" autocomplete="email" maxlength="100" required></label>
+    <label>7-11 取貨門市名稱<span class="hint">例如：台中中興門市</span><input name="storeName" maxlength="40" required></label>
+    <label>7-11 門市店號（選填）<span class="hint">6 碼數字，可在 7-11 門市查詢網站找到</span><input name="storeId" inputmode="numeric" maxlength="6" pattern="\d{6}"></label>
+    <label>備註（選填）<textarea name="note" maxlength="200" rows="2"></textarea></label>
+    <label class="agree"><input type="checkbox" name="agree"><span>我已閱讀並同意<a href="/returns.html" target="_blank">退換貨與運送政策</a>及<a href="/privacy.html" target="_blank">隱私權政策</a></span></label>
+    <p id="err" class="err" hidden></p>
+    <button class="btn" id="pay" type="submit">前往信用卡付款</button>
+    <p class="small">按下後會前往藍新金流的安全付款頁面輸入卡號，本店不會取得您的完整信用卡資料。</p>
+  </form>
+</main>
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  let ref = qs.get("ref");
+  try { if (ref) localStorage.setItem("rp_ref", ref); else ref = localStorage.getItem("rp_ref"); } catch(e) {}
+  fetch("/api/price" + (ref ? "?ref=" + encodeURIComponent(ref) : "")).then(r => r.json()).then(p => {
+    document.getElementById("price").textContent = "NT$ " + p.price.toLocaleString("en-US");
+    if (p.influencer) { document.getElementById("infrow").hidden = false; document.getElementById("inf").textContent = p.influencer + " 專屬 9 折（原價 NT$ " + p.listPrice.toLocaleString("en-US") + "）"; }
+    if (p.test) document.getElementById("testbar").hidden = false;
+  }).catch(() => {});
+  const labels = { name: "收件人姓名", phone: "手機號碼（09 開頭 10 碼）", email: "Email", storeName: "7-11 門市名稱", storeId: "門市店號（6 碼數字）", agree: "同意條款" };
+  document.getElementById("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, btn = document.getElementById("pay"), err = document.getElementById("err");
+    const data = Object.fromEntries(new FormData(f)); data.agree = f.agree.checked; data.ref = ref || "";
+    btn.disabled = true; btn.textContent = "處理中…"; err.hidden = true;
+    try {
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+      const j = await r.json();
+      if (!r.ok) {
+        err.textContent = j.fields ? "請確認：" + j.fields.map(k => labels[k] || k).join("、") : (j.error === "payment_not_configured" ? "付款功能尚未開放，請稍後再試或到 Instagram 私訊我們。" : "發生錯誤，請稍後再試。");
+        err.hidden = false; btn.disabled = false; btn.textContent = "前往信用卡付款"; return;
+      }
+      const form = document.createElement("form"); form.method = "POST"; form.action = j.gateway;
+      for (const [k, v] of Object.entries(j.fields)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i); }
+      document.body.appendChild(form); form.submit();
+    } catch (x) { err.textContent = "網路錯誤，請稍後再試。"; err.hidden = false; btn.disabled = false; btn.textContent = "前往信用卡付款"; }
+  });
+})();
+</script>
+<footer><div class="wrap">
+  <div class="cols">
+    <div>
+      <h4>賣家資訊</h4>
+      <p>      營業人名稱：COOKING Tennis　代表人：張英昌<br>
+      營業地址：台中市西區中興街 183 號 B2 樓之 2<br>
+      客服信箱：<a href="mailto:cookingtennis@gmail.com">cookingtennis@gmail.com</a></p>
+    </div>
+    <div>
+      <h4>購物說明</h4>
+      <p><a href="/returns.html">退換貨與運送政策</a><br><a href="/privacy.html">隱私權政策</a></p>
+    </div>
+  </div>
+  <p class="copy">© <span class="yr"></span> COOKING Tennis. All rights reserved. 型號 TBRP-25100</p>
+</div></footer>
+<script>document.querySelectorAll(".yr").forEach(e=>e.textContent=new Date().getFullYear())</script>
+</body>
+</html>
