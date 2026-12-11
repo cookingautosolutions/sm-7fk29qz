@@ -32,8 +32,13 @@
     <label>收件人姓名<input name="name" autocomplete="name" maxlength="30" required></label>
     <label>手機號碼<span class="hint">取貨通知會傳簡訊到這支手機</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0912345678" maxlength="12" required></label>
     <label>Email<span class="hint">付款通知會寄到這裡</span><input name="email" type="email" autocomplete="email" maxlength="100" required></label>
-    <label>7-11 取貨門市名稱<span class="hint">例如：台中中興門市</span><input name="storeName" maxlength="40" required></label>
-    <label>7-11 門市店號（選填）<span class="hint">6 碼數字，可在 7-11 門市查詢網站找到</span><input name="storeId" inputmode="numeric" maxlength="6" pattern="\d{6}"></label>
+    <div class="store">
+      <span class="lbl">7-11 取貨門市</span>
+      <div id="storebox" class="storebox" hidden><b id="storename"></b><span id="storeaddr"></span></div>
+      <p id="storeerr" class="err" hidden>門市選取沒有成功，請再試一次。</p>
+      <button class="btn ghost" id="pickbtn" type="button">選擇 7-11 取貨門市</button>
+      <span class="hint">會開啟 7-11 電子地圖，選好門市後自動回到這一頁。</span>
+    </div>
     <label>備註（選填）<textarea name="note" maxlength="200" rows="2"></textarea></label>
     <label class="agree"><input type="checkbox" name="agree"><span>我已閱讀並同意<a href="/returns.html" target="_blank">退換貨與運送政策</a>及<a href="/privacy.html" target="_blank">隱私權政策</a></span></label>
     <div id="ts" class="ts"></div>
@@ -58,11 +63,42 @@
       const sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTsLoad&render=explicit"; sc.async = true; document.head.appendChild(sc);
     }
   }).catch(() => {});
-  const labels = { name: "收件人姓名", phone: "手機號碼（09 開頭 10 碼）", email: "Email", storeName: "7-11 門市名稱", storeId: "門市店號（6 碼數字）", agree: "同意條款" };
+  const labels = { name: "收件人姓名", phone: "手機號碼（09 開頭 10 碼）", email: "Email", pick: "7-11 取貨門市", agree: "同意條款" };
+  const fm = document.getElementById("f");
+  let pickId = qs.get("pick");
+  try { if (pickId) sessionStorage.setItem("rp_pick", pickId); else pickId = sessionStorage.getItem("rp_pick"); } catch(e) {}
+  // Restore what the buyer typed before leaving for the store map.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("rp_form") || "null");
+    if (saved) { for (const k of ["name", "phone", "email", "note"]) if (saved[k] && fm[k]) fm[k].value = saved[k]; fm.agree.checked = !!saved.agree; }
+  } catch(e) {}
+  if (qs.get("pick_error")) document.getElementById("storeerr").hidden = false;
+  if (qs.has("pick") || qs.has("pick_error")) { qs.delete("pick"); qs.delete("pick_error"); history.replaceState(null, "", location.pathname + (qs.toString() ? "?" + qs : "")); }
+  if (pickId) fetch("/api/lgs/pick?id=" + encodeURIComponent(pickId)).then(r => r.ok ? r.json() : null).then(s => {
+    if (!s) { pickId = null; try { sessionStorage.removeItem("rp_pick"); } catch(e) {} return; }
+    document.getElementById("storename").textContent = "7-11 " + s.storeName + (/門市$/.test(s.storeName) ? "" : "門市") + "（" + s.storeId + "）";
+    document.getElementById("storeaddr").textContent = s.storeAddr || "";
+    document.getElementById("storebox").hidden = false;
+    document.getElementById("pickbtn").textContent = "重新選擇門市";
+  }).catch(() => {});
+  document.getElementById("pickbtn").addEventListener("click", async () => {
+    const b = document.getElementById("pickbtn"), err = document.getElementById("err");
+    try { sessionStorage.setItem("rp_form", JSON.stringify({ name: fm.name.value, phone: fm.phone.value, email: fm.email.value, note: fm.note.value, agree: fm.agree.checked })); } catch(e) {}
+    b.disabled = true; b.textContent = "開啟 7-11 地圖中…";
+    try {
+      const r = await fetch("/api/lgs/map-start", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      const form = document.createElement("form"); form.method = "POST"; form.action = j.action;
+      for (const [k, v] of Object.entries(j.fields)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i); }
+      document.body.appendChild(form); form.submit();
+    } catch (x) { err.textContent = "無法開啟 7-11 地圖，請稍後再試。"; err.hidden = false; b.disabled = false; b.textContent = "選擇 7-11 取貨門市"; }
+  });
   document.getElementById("f").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, btn = document.getElementById("pay"), err = document.getElementById("err");
-    const data = Object.fromEntries(new FormData(f)); data.agree = f.agree.checked; data.ref = ref || "";
+    const data = Object.fromEntries(new FormData(f)); data.agree = f.agree.checked; data.ref = ref || ""; data.pick = pickId || "";
+    if (!pickId) { err.textContent = "請先選擇 7-11 取貨門市。"; err.hidden = false; return; }
     delete data["cf-turnstile-response"]; data.turnstile = tsToken;
     if (siteKey && !tsToken) { err.textContent = "請先完成下方的「我不是機器人」驗證。"; err.hidden = false; return; }
     btn.disabled = true; btn.textContent = "處理中…"; err.hidden = true;

@@ -2,6 +2,8 @@
 // Static pages in ./public are served by the ASSETS binding; /api/* is handled here.
 import { PRODUCT, COMMISSION_PER_ORDER, influencerFor, priceFor } from "./config.js";
 import { newebpayConfig, encryptTradeInfo, tradeSha, readNewebpayPost } from "./newebpay.js";
+import { lgsBase, lgsFields, lgsDecode, lgsCall, unixNow, LGS_TYPE, SHIP_TYPE_711, TRADE_TYPE_NO_PAYMENT, RET_LABELS } from "./logistics.js";
+import { requireAdmin } from "./admin-auth.js";
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
@@ -26,6 +28,17 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
 const RATE_SCHEMA = `CREATE TABLE IF NOT EXISTS rate_events (key TEXT NOT NULL, at INTEGER NOT NULL)`;
 const RATE_INDEX = `CREATE INDEX IF NOT EXISTS rate_events_key_at ON rate_events (key, at)`;
 // Payment callback log (NewebPay notify/return), for troubleshooting. No card data is ever stored.
+// 7-11 store chosen on the NewebPay store map, before checkout.
+const PICKS_SCHEMA = `CREATE TABLE IF NOT EXISTS store_picks (
+  id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+  store_id TEXT, store_name TEXT, store_addr TEXT, store_tel TEXT
+)`;
+// Shipment columns added to orders after launch (ALTER fails harmlessly if they already exist).
+const ORDER_COLUMNS = [
+  "store_addr TEXT", "lgs_status TEXT", "lgs_trade_no TEXT", "lgs_no TEXT", "store_print_no TEXT",
+  "lgs_ret_id TEXT", "lgs_ret_string TEXT", "lgs_event_time TEXT", "lgs_message TEXT",
+  "lgs_updated_at TEXT", "picked_up_at TEXT",
+];
 const EVENTS_SCHEMA = `CREATE TABLE IF NOT EXISTS payment_events (at TEXT NOT NULL, kind TEXT NOT NULL, ok INTEGER NOT NULL, detail TEXT)`;
 
 let schemaReady = false;
@@ -35,6 +48,12 @@ async function db(env) {
     await env.DB.prepare(RATE_SCHEMA).run();
     await env.DB.prepare(RATE_INDEX).run();
     await env.DB.prepare(EVENTS_SCHEMA).run();
+    await env.DB.prepare(PICKS_SCHEMA).run();
+    const cols = await env.DB.prepare("PRAGMA table_info(orders)").all();
+    const have = new Set((cols.results || []).map((c) => c.name));
+    for (const def of ORDER_COLUMNS) {
+      if (!have.has(def.split(" ")[0])) await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${def}`).run();
+    }
     schemaReady = true;
   }
   return env.DB;
@@ -43,14 +62,14 @@ async function db(env) {
 const json = (data, status = 200) => Response.json(data, { status });
 const nowIso = () => new Date().toISOString();
 
-function newOrderId() {
+function newOrderId(prefix = "RP") {
   // e.g. RP20261210T1530X7K2 (letters/digits only, <= 30 chars as NewebPay requires)
   const d = new Date(Date.now() + 8 * 3600e3).toISOString(); // Taiwan time
   const stamp = d.slice(0, 10).replace(/-/g, "") + "T" + d.slice(11, 16).replace(":", "");
   const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
     .map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32])
     .join("");
-  return `RP${stamp}${rand}`;
+  return `${prefix}${stamp}${rand}`;
 }
 
 function clean(v, max) {
@@ -61,9 +80,9 @@ function clean(v, max) {
 // The IP is stored only as a one-way hash and old rows are deleted after a day.
 const RATE_MAX = 5;
 const RATE_WINDOW = 600;
-async function rateLimited(env, request) {
+async function rateLimited(env, request, bucket = "checkout", max = RATE_MAX) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("rp-checkout:" + ip));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`rp-${bucket}:` + ip));
   const key = [...new Uint8Array(digest)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
   const now = Math.floor(Date.now() / 1000);
   const d = await db(env);
@@ -71,7 +90,7 @@ async function rateLimited(env, request) {
     .prepare("SELECT COUNT(*) AS n FROM rate_events WHERE key = ? AND at > ?")
     .bind(key, now - RATE_WINDOW)
     .first();
-  if ((row?.n ?? 0) >= RATE_MAX) return true;
+  if ((row?.n ?? 0) >= max) return true;
   await d.batch([
     d.prepare("INSERT INTO rate_events (key, at) VALUES (?, ?)").bind(key, now),
     d.prepare("DELETE FROM rate_events WHERE at < ?").bind(now - 86400),
@@ -109,15 +128,14 @@ async function handleCheckout(request, env) {
   const name = clean(body.name, 30);
   const phone = clean(body.phone, 20).replace(/[\s-]/g, "");
   const email = clean(body.email, 100);
-  const storeName = clean(body.storeName, 40);
-  const storeId = clean(body.storeId, 10);
+  const pickId = clean(body.pick, 30);
   const note = clean(body.note, 200);
   const errors = [];
   if (!name) errors.push("name");
   if (!/^09\d{8}$/.test(phone)) errors.push("phone");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push("email");
-  if (!storeName) errors.push("storeName");
-  if (storeId && !/^\d{6}$/.test(storeId)) errors.push("storeId");
+  const pick = pickId ? await loadPick(env, pickId) : null;
+  if (!pick) errors.push("pick");
   if (!body.agree) errors.push("agree");
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
   if (await rateLimited(env, request)) return json({ error: "rate_limited" }, 429);
@@ -133,8 +151,8 @@ async function handleCheckout(request, env) {
   const d = await db(env);
   await d
     .prepare(
-      `INSERT INTO orders (id, created_at, env, status, amount, ref_code, commission, name, phone, email, store_name, store_id, note)
-       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO orders (id, created_at, env, status, amount, ref_code, commission, name, phone, email, store_name, store_id, store_addr, note)
+       VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .bind(
       id,
@@ -146,8 +164,9 @@ async function handleCheckout(request, env) {
       name,
       phone,
       email,
-      storeName,
-      storeId || null,
+      pick.store_name,
+      pick.store_id,
+      pick.store_addr || null,
       note || null
     )
     .run();
@@ -300,6 +319,233 @@ async function handleOrderStatus(url, env) {
   return json(o);
 }
 
+// ---------- 7-11 store map (NPA-B51) ----------
+// The map's ReturnURL may be at most 50 characters, so it always uses the short shop address.
+const shopOrigin = (env) => (env.SHOP_ORIGIN || "https://shop.cooking-group.com").replace(/\/$/, "");
+
+async function loadPick(env, id) {
+  const d = await db(env);
+  const row = await d.prepare("SELECT * FROM store_picks WHERE id = ?").bind(id).first();
+  if (!row || !row.store_id || !row.store_name) return null;
+  if (Date.now() - Date.parse(row.created_at) > 2 * 86400e3) return null; // 2 days
+  return row;
+}
+
+async function handleMapStart(request, env) {
+  const cfg = newebpayConfig(env);
+  if (!cfg.ready) return json({ error: "payment_not_configured" }, 503);
+  if (await rateLimited(env, request, "map", 20)) return json({ error: "rate_limited" }, 429);
+  const id = newOrderId("MP");
+  const returnUrl = `${shopOrigin(env)}/api/lgs/map`;
+  if (returnUrl.length > 50) return json({ error: "return_url_too_long" }, 500);
+  const d = await db(env);
+  await d.batch([
+    d.prepare("INSERT INTO store_picks (id, created_at) VALUES (?, ?)").bind(id, nowIso()),
+    d.prepare("DELETE FROM store_picks WHERE created_at < ?").bind(new Date(Date.now() - 7 * 86400e3).toISOString()),
+  ]);
+  const fields = await lgsFields(cfg, {
+    MerchantOrderNo: id,
+    LgsType: LGS_TYPE,
+    ShipType: SHIP_TYPE_711,
+    ReturnURL: returnUrl,
+    TimeStamp: unixNow(),
+    ExtraData: "",
+  });
+  return json({ action: lgsBase(cfg, env) + "storeMap", fields });
+}
+
+// The buyer's browser is posted here by NewebPay after choosing a store.
+async function handleMapReturn(request, env) {
+  const cfg = newebpayConfig(env);
+  const back = `${shopOrigin(env)}/checkout.html`;
+  let info = null;
+  try {
+    info = await readCallbackForm(request);
+    const data = await lgsDecode(cfg, (k) => info.form.get(k));
+    if (!data) throw new Error(`no data: ${info.form.get("Status") || ""} ${info.form.get("Message") || ""}`);
+    const id = clean(data.MerchantOrderNo, 30);
+    const storeId = clean(data.StoreID, 10);
+    const storeName = clean(data.StoreName, 40);
+    if (!id || !storeId || !storeName) throw new Error("missing store fields");
+    const d = await db(env);
+    const r = await d
+      .prepare("UPDATE store_picks SET store_id=?, store_name=?, store_addr=?, store_tel=? WHERE id=?")
+      .bind(storeId, storeName, clean(data.StoreAddr, 100), clean(data.StoreTel, 20), id)
+      .run();
+    if (!r.meta || !r.meta.changes) throw new Error("unknown pick id");
+    await logPaymentEvent(env, "storemap", true, { order: id, store: storeId });
+    return Response.redirect(`${back}?pick=${encodeURIComponent(id)}`, 303);
+  } catch (e) {
+    const detail = { ...callbackSummary(request, info), ip: "", ua: "", error: String((e && e.message) || e) };
+    console.error("storemap error", JSON.stringify(detail));
+    await logPaymentEvent(env, "storemap", false, detail);
+    return Response.redirect(`${back}?pick_error=1`, 303);
+  }
+}
+
+async function handlePickInfo(url, env) {
+  const pick = await loadPick(env, clean(url.searchParams.get("id"), 30));
+  if (!pick) return json({ error: "not_found" }, 404);
+  return json({ id: pick.id, storeId: pick.store_id, storeName: pick.store_name, storeAddr: pick.store_addr });
+}
+
+// ---------- Shipment status notify (NPA-B58) ----------
+async function handleLgsNotify(request, env) {
+  const cfg = newebpayConfig(env);
+  let info = null;
+  try {
+    info = await readCallbackForm(request);
+    const data = await lgsDecode(cfg, (k) => info.form.get(k));
+    if (!data) throw new Error("no data");
+    const id = clean(data.MerchantOrderNo, 30);
+    const retId = clean(data.RetId ?? data.Retld, 10);
+    const d = await db(env);
+    await d
+      .prepare(
+        `UPDATE orders SET lgs_ret_id=?, lgs_ret_string=?, lgs_event_time=?, lgs_no=COALESCE(NULLIF(?, ''), lgs_no),
+         picked_up_at=CASE WHEN ?='6' AND picked_up_at IS NULL THEN ? ELSE picked_up_at END, lgs_updated_at=? WHERE id=?`
+      )
+      .bind(retId, clean(data.RetString, 60), clean(data.EventTime, 30), clean(data.LgsNo, 30), retId, clean(data.EventTime, 30) || nowIso(), nowIso(), id)
+      .run();
+    await logPaymentEvent(env, "lgs_notify", true, { order: id, retId, ip: request.headers.get("cf-connecting-ip") || "" });
+    return new Response("SUCCESS");
+  } catch (e) {
+    const detail = { ...callbackSummary(request, info), error: String((e && e.message) || e) };
+    console.error("lgs notify error", JSON.stringify(detail));
+    await logPaymentEvent(env, "lgs_notify", false, detail);
+    return new Response("ERROR", { status: 400 });
+  }
+}
+
+// ---------- Admin (protected by Cloudflare Access) ----------
+const ADMIN_ORDER_COLUMNS =
+  "id, created_at, env, status, amount, ref_code, commission, name, phone, email, store_name, store_id, store_addr, note, trade_no, paid_at, lgs_status, lgs_no, store_print_no, lgs_ret_id, lgs_ret_string, lgs_event_time, lgs_message, lgs_updated_at, picked_up_at";
+
+async function adminOrders(env) {
+  const d = await db(env);
+  const r = await d.prepare(`SELECT ${ADMIN_ORDER_COLUMNS} FROM orders ORDER BY created_at DESC LIMIT 200`).all();
+  return json({ mode: newebpayConfig(env).test ? "test" : "production", orders: r.results || [], retLabels: RET_LABELS });
+}
+
+async function getOrder(env, id) {
+  const d = await db(env);
+  return d.prepare(`SELECT * FROM orders WHERE id = ?`).bind(clean(id, 30)).first();
+}
+
+async function setLgs(env, id, fields) {
+  const keys = Object.keys(fields);
+  const d = await db(env);
+  await d
+    .prepare(`UPDATE orders SET ${keys.map((k) => `${k}=?`).join(", ")}, lgs_updated_at=? WHERE id=?`)
+    .bind(...keys.map((k) => fields[k]), nowIso(), id)
+    .run();
+}
+
+// Step 2+3: create the 7-11 shipment, then fetch the drop-off code.
+async function adminShip(env, body) {
+  const cfg = newebpayConfig(env);
+  const o = await getOrder(env, body.id);
+  if (!o) return json({ error: "not_found" }, 404);
+  if (o.status !== "paid") return json({ error: "not_paid" }, 400);
+  if (!o.store_id) return json({ error: "no_store_id" }, 400);
+  const steps = [];
+  if (!o.lgs_status) {
+    const r = await lgsCall(cfg, env, "createShipment", {
+      MerchantOrderNo: o.id,
+      TradeType: TRADE_TYPE_NO_PAYMENT,
+      UserName: String(o.name).slice(0, 20),
+      UserTel: String(o.phone).replace(/\D/g, "").slice(0, 10),
+      UserEmail: String(o.email).slice(0, 50),
+      StoreID: o.store_id,
+      Amt: String(o.amount),
+      NotifyURL: `${shopOrigin(env)}/api/lgs/notify`,
+      ItemDesc: PRODUCT.name,
+      LgsType: LGS_TYPE,
+      ShipType: SHIP_TYPE_711,
+      TimeStamp: unixNow(),
+    });
+    steps.push({ step: "createShipment", ...r });
+    if (r.status === "SUCCESS" || r.status === "1116") {
+      await setLgs(env, o.id, { lgs_status: "created", lgs_message: `${r.status} ${r.message}`.trim() });
+    } else {
+      await setLgs(env, o.id, { lgs_message: `建立寄貨單失敗 ${r.status} ${r.message}`.trim() });
+      return json({ ok: false, steps });
+    }
+  }
+  const n = await adminShipNoCall(env, cfg, o.id);
+  steps.push({ step: "getShipmentNo", ...n.result });
+  return json({ ok: n.ok, steps });
+}
+
+async function adminShipNoCall(env, cfg, id) {
+  const r = await lgsCall(cfg, env, "getShipmentNo", { MerchantOrderNo: [id], TimeStamp: unixNow() });
+  const row = ((r.data && r.data.SUCCESS) || []).find((x) => x.MerchantOrderNo === id);
+  if (r.status === "SUCCESS" && row) {
+    await setLgs(env, id, {
+      lgs_status: "numbered",
+      lgs_no: String(row.LgsNo || ""),
+      store_print_no: String(row.StorePrintNo || ""),
+      lgs_message: "已取得寄件代碼",
+    });
+    return { ok: true, result: r };
+  }
+  const err = ((r.data && r.data.ERROR) || []).find((x) => x.MerchantOrderNo === id);
+  await setLgs(env, id, { lgs_message: `取號失敗 ${err ? err.ErrorCode : r.status} ${r.message}`.trim() });
+  return { ok: false, result: r };
+}
+
+async function adminShipNo(env, body) {
+  const o = await getOrder(env, body.id);
+  if (!o) return json({ error: "not_found" }, 404);
+  const n = await adminShipNoCall(env, newebpayConfig(env), o.id);
+  return json({ ok: n.ok, steps: [{ step: "getShipmentNo", ...n.result }] });
+}
+
+async function adminQuery(env, body) {
+  const cfg = newebpayConfig(env);
+  const o = await getOrder(env, body.id);
+  if (!o) return json({ error: "not_found" }, 404);
+  const q = await lgsCall(cfg, env, "queryShipment", { MerchantOrderNo: o.id, TimeStamp: unixNow() });
+  const t = await lgsCall(cfg, env, "trace", { MerchantOrderNo: o.id, TimeStamp: unixNow() });
+  const data = q.data || {};
+  const retId = data.RetId ?? data.Retld;
+  if (q.status === "SUCCESS" && retId !== undefined) {
+    const fields = { lgs_ret_id: String(retId), lgs_ret_string: String(data.RetString || "") };
+    if (data.LgsNo) fields.lgs_no = String(data.LgsNo);
+    if (data.StorePrintNo) fields.store_print_no = String(data.StorePrintNo);
+    if (String(retId) === "6" && !o.picked_up_at) fields.picked_up_at = nowIso();
+    await setLgs(env, o.id, fields);
+  }
+  return json({ ok: q.status === "SUCCESS", steps: [{ step: "queryShipment", ...q }, { step: "trace", ...t }] });
+}
+
+// Label printing opens NewebPay's page in the browser, so return the form to post.
+async function adminLabel(env, body) {
+  const cfg = newebpayConfig(env);
+  const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map((x) => clean(x, 30)).filter(Boolean).slice(0, 18);
+  if (!ids.length) return json({ error: "no_ids" }, 400);
+  const fields = await lgsFields(cfg, { LgsType: LGS_TYPE, ShipType: SHIP_TYPE_711, MerchantOrderNo: ids, TimeStamp: unixNow() });
+  return json({ action: lgsBase(cfg, env) + "printLabel", fields });
+}
+
+async function handleAdmin(request, env, p) {
+  const auth = await requireAdmin(request, env);
+  if (!auth.ok) return json({ error: auth.error }, auth.status);
+  if (p === "/api/admin/orders" && request.method === "GET") return adminOrders(env);
+  if (request.method !== "POST") return json({ error: "not_found" }, 404);
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  if (p === "/api/admin/ship") return adminShip(env, body);
+  if (p === "/api/admin/shipno") return adminShipNo(env, body);
+  if (p === "/api/admin/query") return adminQuery(env, body);
+  if (p === "/api/admin/label") return adminLabel(env, body);
+  return json({ error: "not_found" }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -316,6 +562,7 @@ export default {
         hashIvLength16: cfg.hashIv?.length === 16,
         database: Boolean(env.DB),
         turnstile: Boolean(env.TURNSTILE_SECRET_KEY && env.TURNSTILE_SITE_KEY),
+        admin: Boolean(env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD),
       });
     }
     if (p === "/api/price") {
@@ -326,6 +573,11 @@ export default {
     if (p === "/api/newebpay/notify" && request.method === "POST") return handleNotify(request, env);
     if (p === "/api/newebpay/return" && request.method === "POST") return handleReturn(request, env);
     if (p === "/api/order" && request.method === "GET") return handleOrderStatus(url, env);
+    if (p === "/api/lgs/map-start" && request.method === "POST") return handleMapStart(request, env);
+    if (p === "/api/lgs/map" && request.method === "POST") return handleMapReturn(request, env);
+    if (p === "/api/lgs/pick" && request.method === "GET") return handlePickInfo(url, env);
+    if (p === "/api/lgs/notify" && request.method === "POST") return handleLgsNotify(request, env);
+    if (p.startsWith("/api/admin/")) return handleAdmin(request, env, p);
 
     if (p.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
