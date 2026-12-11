@@ -25,6 +25,8 @@ const SCHEMA = `CREATE TABLE IF NOT EXISTS orders (
 
 const RATE_SCHEMA = `CREATE TABLE IF NOT EXISTS rate_events (key TEXT NOT NULL, at INTEGER NOT NULL)`;
 const RATE_INDEX = `CREATE INDEX IF NOT EXISTS rate_events_key_at ON rate_events (key, at)`;
+// Payment callback log (NewebPay notify/return), for troubleshooting. No card data is ever stored.
+const EVENTS_SCHEMA = `CREATE TABLE IF NOT EXISTS payment_events (at TEXT NOT NULL, kind TEXT NOT NULL, ok INTEGER NOT NULL, detail TEXT)`;
 
 let schemaReady = false;
 async function db(env) {
@@ -32,6 +34,7 @@ async function db(env) {
     await env.DB.prepare(SCHEMA).run();
     await env.DB.prepare(RATE_SCHEMA).run();
     await env.DB.prepare(RATE_INDEX).run();
+    await env.DB.prepare(EVENTS_SCHEMA).run();
     schemaReady = true;
   }
   return env.DB;
@@ -212,14 +215,54 @@ async function applyResult(env, cfg, parsed) {
   return id;
 }
 
+// Read a NewebPay callback body. Works even if the Content-Type header is missing or unusual.
+async function readCallbackForm(request) {
+  const ct = (request.headers.get("content-type") || "").toLowerCase();
+  if (ct.includes("multipart/form-data")) return { form: await request.formData(), ct, size: -1 };
+  const text = await request.text();
+  return { form: new URLSearchParams(text), ct, size: text.length };
+}
+
+// Short description of a callback for the logs. Never logs TradeInfo/TradeSha values.
+function callbackSummary(request, info) {
+  const keys = info && info.form ? [...info.form.keys()].join(",") : "";
+  return {
+    host: new URL(request.url).host,
+    contentType: info ? info.ct : request.headers.get("content-type") || "",
+    bodyLength: info ? info.size : -1,
+    fields: keys,
+    ip: request.headers.get("cf-connecting-ip") || "",
+    ua: (request.headers.get("user-agent") || "").slice(0, 80),
+  };
+}
+
+async function logPaymentEvent(env, kind, ok, detail) {
+  try {
+    const d = await db(env);
+    await d
+      .prepare("INSERT INTO payment_events (at, kind, ok, detail) VALUES (?, ?, ?, ?)")
+      .bind(nowIso(), kind, ok ? 1 : 0, JSON.stringify(detail).slice(0, 1000))
+      .run();
+  } catch (e) {
+    console.error("payment_events insert failed", e.message);
+  }
+}
+
 async function handleNotify(request, env) {
   const cfg = newebpayConfig(env);
+  let info = null;
   try {
-    const parsed = await readNewebpayPost(cfg, await request.formData());
-    await applyResult(env, cfg, parsed);
+    info = await readCallbackForm(request);
+    const parsed = await readNewebpayPost(cfg, info.form);
+    const id = await applyResult(env, cfg, parsed);
+    const detail = { ...callbackSummary(request, info), order: id, status: parsed.status };
+    console.log("notify ok", JSON.stringify(detail));
+    await logPaymentEvent(env, "notify", true, detail);
     return new Response("OK");
   } catch (e) {
-    console.error("notify error", e.message);
+    const detail = { ...callbackSummary(request, info), error: String((e && e.message) || e) };
+    console.error("notify error", JSON.stringify(detail));
+    await logPaymentEvent(env, "notify", false, detail);
     return new Response("ERROR", { status: 400 });
   }
 }
@@ -228,11 +271,18 @@ async function handleReturn(request, env) {
   const cfg = newebpayConfig(env);
   const origin = new URL(request.url).origin;
   let id = null;
+  let info = null;
   try {
-    const parsed = await readNewebpayPost(cfg, await request.formData());
+    info = await readCallbackForm(request);
+    const parsed = await readNewebpayPost(cfg, info.form);
     id = await applyResult(env, cfg, parsed);
+    await logPaymentEvent(env, "return", true, { ...callbackSummary(request, info), ip: "", ua: "", order: id, status: parsed.status });
   } catch (e) {
-    console.error("return error", e.message);
+    const detail = { ...callbackSummary(request, info), error: String((e && e.message) || e) };
+    detail.ip = "";
+    detail.ua = "";
+    console.error("return error", JSON.stringify(detail));
+    await logPaymentEvent(env, "return", false, detail);
   }
   const to = id ? `${origin}/thanks.html?order=${encodeURIComponent(id)}` : `${origin}/thanks.html`;
   return Response.redirect(to, 303);
