@@ -139,13 +139,18 @@ async function handleCheckout(request, env) {
   if (!body.agree) errors.push("agree");
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
   if (await rateLimited(env, request)) return json({ error: "rate_limited" }, 429);
+  // One store pick = one payment attempt (NewebPay rejects a reused order number).
+  const dExisting = await db(env);
+  if (await dExisting.prepare("SELECT 1 FROM orders WHERE id = ?").bind(pick.id).first()) {
+    return json({ error: "pick_used" }, 409);
+  }
   if (!(await verifyTurnstile(env, body.turnstile, request.headers.get("CF-Connecting-IP")))) {
     return json({ error: "turnstile" }, 403);
   }
 
   const influencer = influencerFor(body.ref, env);
   const amount = priceFor(influencer);
-  const id = newOrderId();
+  const id = pick.id;
   const origin = new URL(request.url).origin;
 
   const d = await db(env);
@@ -327,6 +332,7 @@ async function loadPick(env, id) {
   const d = await db(env);
   const row = await d.prepare("SELECT * FROM store_picks WHERE id = ?").bind(id).first();
   if (!row || !row.store_id || !row.store_name) return null;
+  if (!String(row.id).startsWith("RP")) return null; // old-style map numbers can't be shipped
   if (Date.now() - Date.parse(row.created_at) > 2 * 86400e3) return null; // 2 days
   return row;
 }
@@ -335,7 +341,9 @@ async function handleMapStart(request, env) {
   const cfg = newebpayConfig(env);
   if (!cfg.ready) return json({ error: "payment_not_configured" }, 503);
   if (await rateLimited(env, request, "map", 20)) return json({ error: "rate_limited" }, 429);
-  const id = newOrderId("MP");
+  // NewebPay ties the chosen store to this number, and createShipment must use the same
+  // number as the payment order, so the map number becomes the order number.
+  const id = newOrderId();
   const returnUrl = `${shopOrigin(env)}/api/lgs/map`;
   if (returnUrl.length > 50) return json({ error: "return_url_too_long" }, 500);
   const d = await db(env);
