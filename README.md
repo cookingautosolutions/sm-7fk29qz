@@ -1,6 +1,6 @@
 # rePressurizer shop — COOKING Tennis
 
-Live site: https://repressurizer.cooking-auto-solutions.workers.dev (中文) · `/en/` (English)
+Live site: https://shop.cooking-group.com (中文) · `/en/` (English). The workers.dev address still works as a backup.
 
 | Path | What it is |
 |---|---|
