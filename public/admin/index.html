@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>訂單後台｜COOKING Tennis</title>
+<link rel="icon" href="/assets/logo-icon.png">
+<style>
+  :root{--o:#c8622c;--sub:#6e6e73;--soft:#f5f5f7;--line:#e5e5ea}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;color:#1d1d1f;background:#fff}
+  header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2}
+  header h1{font-size:18px;margin:0 auto 0 0}
+  .mode{font-size:13px;padding:3px 10px;border-radius:99px;background:#fff4e5;color:#8a3d12}
+  .mode.prod{background:#e8f5e9;color:#1b5e20}
+  select,button{font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);padding:7px 12px;background:#fff}
+  button{background:var(--o);border-color:var(--o);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--o)}
+  button:disabled{opacity:.5;cursor:default}
+  main{max-width:980px;margin:0 auto;padding:16px}
+  .card{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+  .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .id{font-weight:700}
+  .st{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--soft)}
+  .st.paid{background:#e8f5e9;color:#1b5e20}.st.failed{background:#fdecea;color:#b71c1c}
+  .grid{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:14px;margin-top:10px}
+  .grid span:nth-child(odd){color:var(--sub)}
+  .grid .code{color:var(--o);font-size:20px;font-weight:700;letter-spacing:1px;color:var(--o)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  pre{background:var(--soft);border-radius:10px;padding:10px;font-size:12px;overflow:auto;max-height:260px;white-space:pre-wrap;word-break:break-all}
+  .msg{padding:14px;border-radius:12px;background:#fdecea;color:#b71c1c}
+  .empty{color:var(--sub);text-align:center;padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>訂單後台</h1>
+  <span id="mode" class="mode" hidden></span>
+  <select id="filter">
+    <option value="paid">已付款</option>
+    <option value="all">全部訂單</option>
+  </select>
+  <button class="ghost" id="reload" type="button">重新整理</button>
+</header>
+<main id="list"><p class="empty">讀取中…</p></main>
+<script>
+(function(){
+  const list = document.getElementById("list");
+  let data = null;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tw = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }); };
+  const statusText = { pending: "待付款", paid: "已付款", failed: "付款失敗" };
+
+  async function load() {
+    list.innerHTML = '<p class="empty">讀取中…</p>';
+    try {
+      const r = await fetch("/api/admin/orders", { credentials: "same-origin" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      data = j; render();
+    } catch (e) {
+      const m = { admin_not_configured: "後台尚未設定 Cloudflare Access。", unauthorized: "請從 https://shop.cooking-group.com/admin/ 登入。", forbidden: "沒有權限，請用管理者 Email 登入。" };
+      list.innerHTML = '<p class="msg">' + esc(m[e.message] || "讀取失敗：" + e.message) + "</p>";
+    }
+  }
+
+  function render() {
+    const mode = document.getElementById("mode");
+    mode.hidden = false; mode.textContent = data.mode === "test" ? "測試模式" : "正式模式"; mode.className = "mode" + (data.mode === "test" ? "" : " prod");
+    const f = document.getElementById("filter").value;
+    const rows = data.orders.filter((o) => f === "all" || o.status === "paid");
+    if (!rows.length) { list.innerHTML = '<p class="empty">沒有訂單</p>'; return; }
+    list.innerHTML = rows.map(card).join("");
+  }
+
+  function card(o) {
+    const ret = o.lgs_ret_id ? (data.retLabels[o.lgs_ret_id] || o.lgs_ret_string || o.lgs_ret_id) : "";
+    const store = "7-11 " + esc(o.store_name) + (/門市$/.test(o.store_name || "") ? "" : "門市") + (o.store_id ? "（" + esc(o.store_id) + "）" : "");
+    let acts = "";
+    if (o.status === "paid") {
+      if (!o.lgs_status) acts += btn("ship", o.id, "建立寄貨單並取號");
+      else if (o.lgs_status === "created") acts += btn("shipno", o.id, "取得寄件代碼");
+      else acts += btn("shipno", o.id, "重新取號", true);
+      if (o.lgs_status) acts += btn("label", o.id, "列印寄件單", true) + btn("query", o.id, "查詢貨態", true);
+    }
+    return '<div class="card" id="c-' + esc(o.id) + '">' +
+      '<div class="top"><span class="id">' + esc(o.id) + '</span><span class="st ' + esc(o.status) + '">' + esc(statusText[o.status] || o.status) + (o.env === "test" ? "・測試" : "") + "</span></div>" +
+      '<div class="grid">' +
+        "<span>下單時間</span><span>" + esc(tw(o.created_at)) + "</span>" +
+        "<span>金額</span><span>NT$ " + Number(o.amount).toLocaleString("en-US") + (o.ref_code ? "（推廣碼 " + esc(o.ref_code) + "，佣金 " + esc(o.commission) + "）" : "") + "</span>" +
+        "<span>收件人</span><span>" + esc(o.name) + "　" + esc(o.phone) + "</span>" +
+        "<span>Email</span><span>" + esc(o.email) + "</span>" +
+        "<span>取貨門市</span><span>" + store + (o.store_addr ? "<br>" + esc(o.store_addr) : "") + "</span>" +
+        (o.note ? "<span>備註</span><span>" + esc(o.note) + "</span>" : "") +
+        (o.store_print_no ? '<span>寄件代碼</span><span><span class="code">' + esc(o.store_print_no) + '</span><br>到 7-11 ibon 輸入此代碼列印寄件單</span>' : "") +
+        (o.lgs_no ? "<span>物流單號</span><span>" + esc(o.lgs_no) + "</span>" : "") +
+        (ret ? "<span>貨態</span><span>" + esc(ret) + (o.lgs_event_time ? "（" + esc(o.lgs_event_time) + "）" : "") + "</span>" : "") +
+        (o.picked_up_at ? "<span>取貨完成</span><span>" + esc(tw(o.picked_up_at) || o.picked_up_at) + "</span>" : "") +
+        (o.lgs_message ? "<span>物流訊息</span><span>" + esc(o.lgs_message) + "</span>" : "") +
+      "</div>" +
+      (acts ? '<div class="acts">' + acts + "</div>" : "") +
+      '<div class="out"></div></div>';
+  }
+  const btn = (act, id, text, ghost) => '<button type="button" class="' + (ghost ? "ghost" : "") + '" data-act="' + act + '" data-id="' + esc(id) + '">' + text + "</button>";
+
+  list.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const act = b.dataset.act, id = b.dataset.id;
+    const out = document.querySelector("#c-" + CSS.escape(id) + " .out");
+    if (act === "ship" && !confirm("確定要建立 7-11 寄貨單？會從預付物流費扣款。")) return;
+    b.disabled = true; const old = b.textContent; b.textContent = "處理中…";
+    try {
+      const r = await fetch("/api/admin/" + act, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+      const j = await r.json();
+      if (act === "label" && r.ok) {
+        const form = document.createElement("form"); form.method = "POST"; form.action = j.action; form.target = "_blank";
+        for (const [k, v] of Object.entries(j.fields)) { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i); }
+        document.body.appendChild(form); form.submit(); form.remove();
+        b.disabled = false; b.textContent = old; return;
+      }
+      await load();
+      const out2 = document.querySelector("#c-" + CSS.escape(id) + " .out");
+      if (out2 && (!j.ok || data.mode === "test")) out2.innerHTML = "<pre>" + esc(JSON.stringify(j, null, 2)) + "</pre>";
+    } catch (x) {
+      if (out) out.innerHTML = '<p class="msg">失敗：' + esc(x.message) + "</p>";
+      b.disabled = false; b.textContent = old;
+    }
+  });
+  document.getElementById("filter").addEventListener("change", () => data && render());
+  document.getElementById("reload").addEventListener("click", load);
+  load();
+})();
+</script>
+</body>
+</html>
